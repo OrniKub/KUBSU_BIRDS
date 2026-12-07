@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Птицы кампуса КубГУ — Орнитологический путеводитель</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+    #leafletMap { width: 100%; height: 480px; z-index: 10; border-radius: 1rem; }
+    .leaflet-popup-content-wrapper { border-radius: 12px; font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-800 antialiased">
+
+  <!-- Навигация -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-stone-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#" onclick="resetAllFilters(); return false;" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          🐦
+        </div>
+        <div>
+          <span class="font-bold text-slate-900 tracking-tight block leading-none">Птицы КубГУ</span>
+          <span class="text-[11px] text-emerald-700 font-medium">Орнитологический маршрут</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="#route" class="hover:text-emerald-800 transition">Спутниковая карта</a>
+        <a href="#catalog" class="hover:text-emerald-800 transition">Каталог видов (20)</a>
+        <a href="#rules" class="hover:text-emerald-800 transition">Правила наблюдения</a>
+      </nav>
+
+      <a href="#point1" onclick="selectPoint(1)" class="bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold px-4 py-2 rounded-xl transition shadow-sm">
+        Начать маршрут
+      </a>
+    </div>
+  </header>
+
+  <!-- Первый экран -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white py-12 sm:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-800/70 border border-emerald-600/40 text-emerald-200 text-xs font-medium mb-4">
+          <span>📍 г. Краснодар, ул. Ставропольская, 149 (КубГУ)</span>
+          <span>•</span>
+          <span>5 точек маршрута</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+          Интерактивный путеводитель по птицам кампуса КубГУ
+        </h1>
+        <p class="text-base sm:text-lg text-emerald-100/90 leading-relaxed mb-7">
+          Пройдите кольцевой маршрут длиной 1,2 км по территории Кубанского государственного университета, отсканируйте QR-коды на стендах и научитесь определять 20 видов птиц по фотографиям и голосам.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#route" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-6 py-3 rounded-xl transition shadow-md">
+            Открыть спутниковую карту
+          </a>
+          <a href="#catalog" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-6 py-3 rounded-xl transition">
+            Смотреть каталог (20 видов)
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Спутниковая карта кампуса КубГУ -->
+  <section id="route" class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Геолокация маршрута (45.0195° с.ш., 39.0308° в.д.)</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Спутниковая карта территории КубГУ</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl bg-stone-200 p-1 text-xs font-semibold">
+          <button id="btnLayerSat" onclick="setMapLayer('satellite')" class="px-3.5 py-1.5 rounded-lg bg-white text-emerald-900 shadow-sm transition">
+            🛰 Спутник
+          </button>
+          <button id="btnLayerStreet" onclick="setMapLayer('street')" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            🗺 Схема улиц
+          </button>
+        </div>
+        <button onclick="selectPoint(0)" id="btnAllPoints" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-800 text-white shadow-sm transition">
+          Показать весь кампус
+        </button>
+      </div>
+    </div>
+
+    <!-- Кнопки QR-симулятора -->
+    <div class="flex flex-wrap items-center gap-2 mb-6 bg-white p-3 rounded-2xl border border-stone-200 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 mr-1">📱 Точки QR-стендов:</span>
+      <button onclick="selectPoint(1)" id="qrBtn1" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">1. Главный корпус</button>
+      <button onclick="selectPoint(2)" id="qrBtn2" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">2. Центральная аллея</button>
+      <button onclick="selectPoint(3)" id="qrBtn3" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">3. Дендрарий и дубы</button>
+      <button onclick="selectPoint(4)" id="qrBtn4" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">4. Хвойный участок</button>
+      <button onclick="selectPoint(5)" id="qrBtn5" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">5. Берег Карасуна</button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Левая колонка: Реальная спутниковая карта -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-stone-200 shadow-sm p-3 sm:p-4">
+        <div id="leafletMap"></div>
+        <div class="flex items-center justify-between text-xs text-slate-500 mt-3 px-1">
+          <span>Нажмите на маркер (1–5) на снимке, чтобы увидеть птиц этой точки</span>
+          <span class="font-medium text-amber-700">--- Линия маршрута (1,2 км)</span>
+        </div>
+      </div>
+
+      <!-- Правая колонка: Паспорт выбранной точки -->
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-7" id="pointInfoCard"></div>
+    </div>
+  </section>
+
+  <!-- Каталог птиц -->
+  <section id="catalog" class="py-14 bg-white border-t border-stone-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">База данных орнитофауны</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Каталог птиц кампуса</h2>
+        </div>
+        <div class="text-sm text-slate-500">
+          Показано видов: <span id="visibleCount" class="font-bold text-slate-900">20</span> из 20
+        </div>
+      </div>
+
+      <!-- Панель поиска и фильтров -->
+      <div class="bg-stone-50 p-4 sm:p-5 rounded-2xl border border-stone-200 mb-8 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5 relative">
+            <input type="text" id="searchInput" oninput="renderBirds()" placeholder="Поиск по названию, латыни или признакам..."
+              class="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <span class="absolute left-3.5 top-2.5 text-slate-400">🔍</span>
+          </div>
+
+          <div class="md:col-span-4">
+            <select id="orderFilter" onchange="renderBirds()" class="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="all">Все отряды птиц</option>
+              <option value="Воробьинообразные">Воробьинообразные (15)</option>
+              <option value="Голубеобразные">Голубеобразные (3)</option>
+              <option value="Дятлообразные">Дятлообразные (1)</option>
+              <option value="Совообразные">Совообразные (1)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <select id="statusFilter" onchange="renderBirds()" class="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="all">Любой статус</option>
+              <option value="Оседлый">Оседлые (круглый год)</option>
+              <option value="перелетный">Перелетные и кочующие</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-slate-500 font-medium mr-1">Точка маршрута:</span>
+            <button onclick="selectPoint(0)" class="pt-pill px-2.5 py-1 rounded-lg bg-emerald-800 text-white font-semibold" data-pt="0">Все</button>
+            <button onclick="selectPoint(1)" class="pt-pill px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-slate-700" data-pt="1">Точка 1</button>
+            <button onclick="selectPoint(2)" class="pt-pill px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-slate-700" data-pt="2">Точка 2</button>
+            <button onclick="selectPoint(3)" class="pt-pill px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-slate-700" data-pt="3">Точка 3</button>
+            <button onclick="selectPoint(4)" class="pt-pill px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-slate-700" data-pt="4">Точка 4</button>
+            <button onclick="selectPoint(5)" class="pt-pill px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-slate-700" data-pt="5">Точка 5</button>
+          </div>
+          <button onclick="resetAllFilters()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline">
+            Сбросить все фильтры
+          </button>
+        </div>
+      </div>
+
+      <!-- Сетка карточек -->
+      <div id="birdsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </div>
+  </section>
+
+  <!-- Памятка наблюдателя -->
+  <section id="rules" class="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="bg-emerald-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg">
+      <div class="max-w-2xl mb-8">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Этика бёрдвотчинга</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Как вести себя при наблюдении за птицами</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+        <div class="bg-emerald-800/60 border border-emerald-700/60 p-5 rounded-2xl">
+          <div class="text-xl mb-2">🤫</div>
+          <h3 class="font-bold text-base mb-1">Соблюдайте тишину и дистанцию</h3>
+          <p class="text-emerald-100/85 leading-relaxed">Не подходите близко к гнездам и слеткам, не делайте резких движений и отключайте вспышку при съемке на телефон.</p>
+        </div>
+        <div class="bg-emerald-800/60 border border-emerald-700/60 p-5 rounded-2xl">
+          <div class="text-xl mb-2">🌻</div>
+          <h3 class="font-bold text-base mb-1">Подкармливайте правильно</h3>
+          <p class="text-emerald-100/85 leading-relaxed">Используйте нежареные и несоленые семечки подсолнечника или овес. Черный хлеб, сдоба и соленая еда опасны для птиц.</p>
+        </div>
+        <div class="bg-emerald-800/60 border border-emerald-700/60 p-5 rounded-2xl">
+          <div class="text-xl mb-2">🌿</div>
+          <h3 class="font-bold text-base mb-1">Берегите парковую среду</h3>
+          <p class="text-emerald-100/85 leading-relaxed">Не сходите с тропинок в густой подлесок в период гнездования (апрель — июнь) и не оставляйте мусор на территории кампуса.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Подвал -->
+  <footer class="bg-slate-900 text-slate-400 py-8 text-xs border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <span class="text-white font-semibold">Птицы кампуса КубГУ</span> — экологический и просветительский проект (Краснодар, 2026)
+      </div>
+      <div>Спутник: Esri World Imagery • Фото и голоса: Wikimedia Commons / iNaturalist</div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно детальной карточки птицы -->
+  <div id="birdModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal(event)">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200" onclick="event.stopPropagation()">
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // Точные GPS-координаты 5 точек маршрута на территории кампуса КубГУ (ул. Ставропольская, 149)
+    const pointsData = {
+      0: {
+        badge: "Обзор маршрута • Кампус КубГУ",
+        title: "Кольцевой орнитологический маршрут КубГУ",
+        coords: [45.0195, 39.0308],
+        biotope: "Парковая зона, скверы, аллеи и хвойные посадки кампуса",
+        desc: "Маршрут объединяет 5 ключевых биотопов университетского городка: от площади перед главным корпусом до старого дендрария и зеленой зоны у Карасунских озер. Нажмите на любую цифру на спутниковом снимке.",
+        nextPoint: 1,
+        nextLabel: "Начать с Точки №1"
+      },
+      1: {
+        badge: "Точка №1 • QR-стенд #point1",
+        title: "Площадь и сквер у Главного корпуса",
+        coords: [45.02115, 39.03085],
+        biotope: "Открытые мощеные площадки, клумбы, декоративный кустарник",
+        desc: "Перед главным корпусом со стороны ул. Ставропольской сформировалось устойчивое сообщество птиц-синантропов, привыкших к соседству студентов.",
+        nextPoint: 2,
+        nextLabel: "Перейти к Точке №2 →"
+      },
+      2: {
+        badge: "Точка №2 • QR-стенд #point2",
+        title: "Центральная липово-кленовая аллея",
+        coords: [45.01975, 39.03085],
+        biotope: "Высокие широколиственные деревья, газоны с листовым опадом",
+        desc: "Тенистый зеленый коридор с богатой кормовой базой. В кронах активно кормятся синицы и зяблики, а в опавшей листве на газонах ищут беспозвоночных черные дрозды и грачи.",
+        nextPoint: 3,
+        nextLabel: "Перейти к Точке №3 →"
+      },
+      3: {
+        badge: "Точка №3 • QR-стенд #point3",
+        title: "Старый парк и дубовые насаждения",
+        coords: [45.01925, 39.02855],
+        biotope: "Сомкнутый полог деревьев, старые стволы с дуплами и трещинами коры",
+        desc: "Самый тихий участок кампуса в западной части. Старые дубы и липы привлекают лесных и дуплогнездящихся птиц: пестрого дятла, лазоревку, сойку и певчего дрозда.",
+        nextPoint: 4,
+        nextLabel: "Перейти к Точке №4 →"
+      },
+      4: {
+        badge: "Точка №4 • QR-стенд #point4",
+        title: "Участок хвойных пород (ели и туи)",
+        coords: [45.01965, 39.03245],
+        biotope: "Вечнозеленые густые кроны, защитные укрытия от ветра",
+        desc: "Хвойные деревья служат главным укрытием в холодное время года. Здесь держатся зеленушки, кольчатые горлицы, а в густых ветвях днем дремлет ушастая сова.",
+        nextPoint: 5,
+        nextLabel: "Перейти к Точке №5 →"
+      },
+      5: {
+        badge: "Точка №5 • QR-стенд #point5",
+        title: "Юго-восточная граница кампуса (к Карасунам)",
+        coords: [45.01765, 39.03385],
+        biotope: "Густые кустарники, участки сорных трав и разнотравья",
+        desc: "Переходная зона между парком университета и озерами Карасун. В зарослях репейника и кустарников встречаются стайки щеглов, полевые воробьи и сороки.",
+        nextPoint: 0,
+        nextLabel: "Завершить маршрут (весь каталог)"
+      }
+    };
+
+    // База 20 видов птиц КубГУ (прямые стабильные ссылки на Wikimedia Commons + iNaturalist fallback)
+    const birds = [
+      {
+        id: 1, name: "Домовый воробей", latin: "Passer domesticus",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Passer_domesticus_male_%2815%29.jpg/640px-Passer_domesticus_male_%2815%29.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/2/22/Passer_domesticus_-_House_Sparrow_-_XC135622.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [1, 2], size: "14–16 см", weight: "24–39 г",
+        appearance: "У самца серая шапочка, черное «жабо» на груди и каштановая спина; самка окрашена в скромные серо-бурые тона.",
+        voiceDesc: "Звонкое, бодрое чириканье «чив-чив».",
+        locationNote: "Возле главного входа, уличных скамеек и кустарников.",
+        fallbackColors: ["#78350f", "#d6d3d1"],
+        synth: { type: "chirp", notes: [3400, 3900, 3200, 3700], tempo: 170 }
+      },
+      {
+        id: 2, name: "Полевой воробей", latin: "Passer montanus",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Passer_montanus_1_%28Martin_Mecnarowski%29.jpg/640px-Passer_montanus_1_%28Martin_Mecnarowski%29.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/4/41/Passer_montanus_-_Eurasian_Tree_Sparrow_-_XC113038.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [5], size: "12.5–14 см", weight: "20–24 г",
+        appearance: "Отличается от домового каштаново-коричневой шапочкой и четким черным пятном на белой щеке.",
+        voiceDesc: "Более мягкое и высокое щебетание, чем у домового.",
+        locationNote: "Живые изгороди и кустарники на окраине кампуса (Точка №5).",
+        fallbackColors: ["#92400e", "#fef3c7"],
+        synth: { type: "chirp", notes: [3800, 4200, 3600, 4100], tempo: 150 }
+      },
+      {
+        id: 3, name: "Большая синица", latin: "Parus major",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Great_tit_side-on.jpg/640px-Great_tit_side-on.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/c/c8/Parus_major_150406.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [2, 3], size: "13–16.5 см", weight: "14–22 г",
+        appearance: "Ярко-желтая грудь с черным продольным «галстуком», черная голова и контрастные белые щеки.",
+        voiceDesc: "Ритмичное, звонкое весеннее «ци-ци-фью, ци-ци-фью».",
+        locationNote: "Кроны лиственных деревьев на аллеях и в дендрарии.",
+        fallbackColors: ["#facc15", "#1e293b"],
+        synth: { type: "tit", notes: [4800, 4800, 3500, 4800, 4800, 3500], tempo: 210 }
+      },
+      {
+        id: 4, name: "Обыкновенная лазоревка", latin: "Cyanistes caeruleus",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Eurasian_blue_tit_Lancashire.jpg/640px-Eurasian_blue_tit_Lancashire.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/0/07/Cyanistes_caeruleus_-_Eurasian_Blue_Tit_-_XC127143.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [3], size: "11–12 см", weight: "9–12.5 г",
+        appearance: "Миниатюрная синица с ярко-голубой шапочкой, голубыми крыльями и желтым брюшком.",
+        voiceDesc: "Тонкая серебристая трель «ци-ци-цирррь».",
+        locationNote: "Концы тонких веток высоких деревьев в старом парке.",
+        fallbackColors: ["#0284c7", "#fef08a"],
+        synth: { type: "trill", notes: [5600, 5400, 5100, 4900, 4700], tempo: 95 }
+      },
+      {
+        id: 5, name: "Сизый голубь", latin: "Columba livia",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Paloma_brav%C3%ADa_%28Columba_livia%29%2C_Palacio_de_Nymphenburg%2C_M%C3%BAnich%2C_Alemania%2C_2013-03-31%2C_DD_01.JPG/640px-Paloma_brav%C3%ADa_%28Columba_livia%29%2C_Palacio_de_Nymphenburg%2C_M%C3%BAnich%2C_Alemania%2C_2013-03-31%2C_DD_01.JPG",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/7/75/Columba_livia_-_Rock_Dove_-_XC137269.ogg",
+        order: "Голубеобразные", status: "Оседлый", points: [1], size: "29–36 см", weight: "240–380 г",
+        appearance: "Сизо-серое оперение с зеленовато-фиолетовым металлическим отливом на шее и двумя темными полосами на крыле.",
+        voiceDesc: "Глухое, вибрирующее воркование «урр-гу-гу».",
+        locationNote: "Площадь перед главным корпусом и карнизы зданий.",
+        fallbackColors: ["#64748b", "#94a3b8"],
+        synth: { type: "coo", notes: [310, 350, 290, 270], tempo: 320 }
+      },
+      {
+        id: 6, name: "Вяхирь", latin: "Columba palumbus",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Columba_palumbus_-garden_fence-8.jpg/640px-Columba_palumbus_-garden_fence-8.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/6/68/Columba_palumbus_-_Common_Wood_Pigeon_-_XC136021.ogg",
+        order: "Голубеобразные", status: "Гнездящийся / пролетный", points: [3], size: "38–44.5 см", weight: "300–615 г",
+        appearance: "Крупный лесной голубь с белыми пятнами по бокам шеи и широкой белой полосой на крыле, заметной в полете.",
+        voiceDesc: "Низкое пятисложное воркование «гу-гуу-гу, гу-гу».",
+        locationNote: "Верхний ярус старых деревьев в тихой части парка.",
+        fallbackColors: ["#475569", "#f8fafc"],
+        synth: { type: "coo", notes: [250, 300, 240, 260, 230], tempo: 340 }
+      },
+      {
+        id: 7, name: "Кольчатая горлица", latin: "Streptopelia decaocto",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Streptopelia_decaocto_-garden_in_England-8.jpg/640px-Streptopelia_decaocto_-garden_in_England-8.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3c/Streptopelia_decaocto_-_Eurasian_Collared_Dove_-_XC135613.ogg",
+        order: "Голубеобразные", status: "Оседлый", points: [1, 4], size: "31–33 см", weight: "125–240 г",
+        appearance: "Стройная птица песочно-бежевого оттенка с длинным хвостом и узким черным полукольцом на шее.",
+        voiceDesc: "Монотонное трехсложное «ку-куу-ку» с ударением на второй слог.",
+        locationNote: "Хвойные посадки (ели, туи) и провода вдоль аллей.",
+        fallbackColors: ["#d6d3d1", "#a8a29e"],
+        synth: { type: "coo", notes: [440, 520, 420], tempo: 350 }
+      },
+      {
+        id: 8, name: "Грач", latin: "Corvus frugilegus",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Corvus_frugilegus_-London%2C_England-8.jpg/640px-Corvus_frugilegus_-London%2C_England-8.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/e/e5/Corvus_frugilegus_-_Rook_-_XC121690.ogg",
+        order: "Воробьинообразные", status: "Оседлый / кочующий", points: [2], size: "44–46 см", weight: "300–550 г",
+        appearance: "Черное оперение с фиолетовым блеском; у взрослых птиц основание клюва голое и белесое.",
+        voiceDesc: "Глубокое, хриплое карканье «граа-граа».",
+        locationNote: "Открытые газоны вдоль центральной аллеи.",
+        fallbackColors: ["#1e1b4b", "#312e81"],
+        synth: { type: "crow", notes: [540, 460], tempo: 420 }
+      },
+      {
+        id: 9, name: "Серая ворона", latin: "Corvus cornix",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Corvus_cornix_-_K%C3%B6penick%2C_Berlin%2C_Germany_-_20140427.jpg/640px-Corvus_cornix_-_K%C3%B6penick%2C_Berlin%2C_Germany_-_20140427.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/9/91/Corvus_cornix_-_Hooded_Crow_-_XC132158.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [1, 2], size: "44–51 см", weight: "390–670 г",
+        appearance: "Контрастное серое туловище с угольно-черными головой, «манишкой», крыльями и хвостом.",
+        voiceDesc: "Громкое, резкое «карр-карр».",
+        locationNote: "По всей территории кампуса, особенно у площади и на высоких деревьях.",
+        fallbackColors: ["#9ca3af", "#111827"],
+        synth: { type: "crow", notes: [700, 620, 660], tempo: 360 }
+      },
+      {
+        id: 10, name: "Сорока", latin: "Pica pica",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Pica_pica_-_Compiegne.jpg/640px-Pica_pica_-_Compiegne.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a4/Pica_pica_-_Eurasian_Magpie_-_XC131919.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [5], size: "44–46 см", weight: "145–250 г",
+        appearance: "Контрастное черно-белое оперение и очень длинный ступенчатый хвост с зеленовато-синим отливом.",
+        voiceDesc: "Быстрое, трескучее стрекотание «ча-ча-ча-ча».",
+        locationNote: "Густые кустарники по периметру кампуса (Точка №5).",
+        fallbackColors: ["#0f172a", "#ffffff"],
+        synth: { type: "chatter", notes: [1900, 1700, 1950, 1650, 1850], tempo: 95 }
+      },
+      {
+        id: 11, name: "Сойка", latin: "Garrulus glandarius",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Garrulus_glandarius_1_Luc_Viatour.jpg/640px-Garrulus_glandarius_1_Luc_Viatour.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/8/8a/Garrulus_glandarius_-_Eurasian_Jay_-_XC131922.ogg",
+        order: "Воробьинообразные", status: "Оседлый / кочующий", points: [3], size: "32–35 см", weight: "140–190 г",
+        appearance: "Рыжевато-коричневое оперение, черный «ус», белое надхвостье и ярко-голубое с черными полосками пятно на крыле.",
+        voiceDesc: "Резкий, хриплый крик «кээй» и подражание другим птицам.",
+        locationNote: "Дубовые насаждения в старом парке (Точка №3).",
+        fallbackColors: ["#b45309", "#38bdf8"],
+        synth: { type: "crow", notes: [1250, 950], tempo: 320 }
+      },
+      {
+        id: 12, name: "Черный дрозд", latin: "Turdus merula",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Common_Blackbird.jpg/640px-Common_Blackbird.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/8/87/Turdus_merula_-_Common_Blackbird_-_XC134077.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [2, 3], size: "23.5–29 см", weight: "80–125 г",
+        appearance: "Самец угольно-черный с ярко-оранжевым клювом и желтым кольцом вокруг глаза; самка темно-бурая.",
+        voiceDesc: "Мелодичное, неторопливое флейтовое пение.",
+        locationNote: "Газоны с листовым опадом под кустарниками на аллее и в парке.",
+        fallbackColors: ["#18181b", "#f97316"],
+        synth: { type: "flute", notes: [2100, 2450, 2200, 2750, 1950], tempo: 260 }
+      },
+      {
+        id: 13, name: "Певчий дрозд", latin: "Turdus philomelos",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Song_Thrush_%28Turdus_philomelos%29.jpg/640px-Song_Thrush_%28Turdus_philomelos%29.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a9/Turdus_philomelos_-_Song_Thrush_-_XC131910.ogg",
+        order: "Воробьинообразные", status: "Гнездящийся / перелетный", points: [3], size: "20–23.5 см", weight: "50–107 г",
+        appearance: "Бурая спинка и светлая грудка с четкими темными каплевидными пестринами.",
+        voiceDesc: "Звонкие музыкальные фразы, повторяемые по 2–4 раза подряд.",
+        locationNote: "Затененные участки дендрария с густым подлеском.",
+        fallbackColors: ["#78350f", "#fef3c7"],
+        synth: { type: "flute", notes: [2900, 3400, 2900, 3400, 2500, 3100], tempo: 180 }
+      },
+      {
+        id: 14, name: "Зяблик", latin: "Fringilla coelebs",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Chaffinch_%28Fringilla_coelebs%29.jpg/640px-Chaffinch_%28Fringilla_coelebs%29.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/7/7c/Fringilla_coelebs_-_Common_Chaffinch_-_XC127149.ogg",
+        order: "Воробьинообразные", status: "Оседлый / перелетный", points: [2, 3], size: "14–16 см", weight: "18–29 г",
+        appearance: "У самца кирпично-красная грудь, сизо-голубая шапочка и две широкие белые полосы на крыльях.",
+        voiceDesc: "Бодрая звонкая трель с резким росчерком «пить-пить-ля-ля-вичиу».",
+        locationNote: "Стволы и кроны деревьев вдоль центральной аллеи и в парке.",
+        fallbackColors: ["#be123c", "#3b82f6"],
+        synth: { type: "trill", notes: [3200, 3400, 3600, 3800, 3100, 4100], tempo: 120 }
+      },
+      {
+        id: 15, name: "Обыкновенная зеленушка", latin: "Chloris chloris",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Carduelis_chloris_-England-8.jpg/640px-Carduelis_chloris_-England-8.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/6/63/Chloris_chloris_-_European_Greenfinch_-_XC131914.ogg",
+        order: "Воробьинообразные", status: "Оседлый", points: [4], size: "14–16 см", weight: "25–34 г",
+        appearance: "Оливково-зеленое оперение, ярко-желтые края крыльев и хвоста, массивный светлый конический клюв.",
+        voiceDesc: "Звонкие трели, переходящие в характерное жужжащее «джжж».",
+        locationNote: "Хвойные деревья (туи и ели) на Точке №4.",
+        fallbackColors: ["#65a30d", "#facc15"],
+        synth: { type: "trill", notes: [3700, 3500, 3800, 2400], tempo: 140 }
+      },
+      {
+        id: 16, name: "Черноголовый щегол", latin: "Carduelis carduelis",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Carduelis_carduelis_close_up.jpg/640px-Carduelis_carduelis_close_up.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/1/14/Carduelis_carduelis_-_European_Goldfinch_-_XC127147.ogg",
+        order: "Воробьинообразные", status: "Оседлый / кочующий", points: [5], size: "12–13.5 см", weight: "14–19 г",
+        appearance: "Ярко-красная лицевая маска, черно-белая голова и широкая ярко-желтая полоса на черных крыльях.",
+        voiceDesc: "Мелодичное, переливчатое щебетание «пить-пилить».",
+        locationNote: "Участки с высоким разнотравьем и репейником на окраине кампуса.",
+        fallbackColors: ["#dc2626", "#eab308"],
+        synth: { type: "chirp", notes: [4300, 4900, 4100, 4700, 5100], tempo: 115 }
+      },
+      {
+        id: 17, name: "Обыкновенный скворец", latin: "Sturnus vulgaris",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Sturnus_vulgaris_-California-8.jpg/640px-Sturnus_vulgaris_-California-8.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d4/Sturnus_vulgaris_-_Common_Starling_-_XC131917.ogg",
+        order: "Воробьинообразные", status: "Гнездящийся / перелетный", points: [2], size: "19–22 см", weight: "60–96 г",
+        appearance: "Черное оперение с фиолетовым и зеленым металлическим отливом, покрытое светлыми крапинками.",
+        voiceDesc: "Сложная песня из свистов, щелчков и звукоподражаний.",
+        locationNote: "Открытые травянистые газоны вдоль аллей.",
+        fallbackColors: ["#1e1b4b", "#10b981"],
+        synth: { type: "flute", notes: [2500, 3900, 1800, 4200, 2900], tempo: 145 }
+      },
+      {
+        id: 18, name: "Белая трясогузка", latin: "Motacilla alba",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/White_Wagtail_%28Motacilla_alba%29.jpg/640px-White_Wagtail_%28Motacilla_alba%29.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/0/0c/Motacilla_alba_-_White_Wagtail_-_XC127154.ogg",
+        order: "Воробьинообразные", status: "Гнездящийся / перелетный", points: [1], size: "16.5–19 см", weight: "17–25 г",
+        appearance: "Стройная контрастная черно-бело-серая птичка с длинным хвостом, которым постоянно покачивает.",
+        voiceDesc: "Звонкое двусложное «ци-ли» в полете.",
+        locationNote: "Открытые асфальтированные площадки перед корпусами.",
+        fallbackColors: ["#f8fafc", "#0f172a"],
+        synth: { type: "chirp", notes: [4400, 5000, 4400, 5000], tempo: 165 }
+      },
+      {
+        id: 19, name: "Пестрый дятел", latin: "Dendrocopos major",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Dendrocopos_major_-_Greater_Spotted_Woodpecker.jpg/640px-Dendrocopos_major_-_Greater_Spotted_Woodpecker.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/5/53/Dendrocopos_major_-_Great_Spotted_Woodpecker_-_XC127141.ogg",
+        order: "Дятлообразные", status: "Оседлый", points: [3], size: "22–26 см", weight: "70–98 г",
+        appearance: "Контрастное черно-белое оперение с ярко-красным подхвостьем (и красным затылком у самца).",
+        voiceDesc: "Резкий отрывистый крик «кик» и весенняя барабанная дробь.",
+        locationNote: "Стволы старых деревьев с толстой корой в дендрарии.",
+        fallbackColors: ["#09090b", "#ef4444"],
+        synth: { type: "drum", notes: [900, 900, 900, 900, 900, 900], tempo: 65 }
+      },
+      {
+        id: 20, name: "Ушастая сова", latin: "Asio otus",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Asio_otus_-Netherlands-8.jpg/640px-Asio_otus_-Netherlands-8.jpg",
+        audioUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a7/Asio_otus_-_Long-eared_Owl_-_XC121688.ogg",
+        order: "Совообразные", status: "Оседлый / зимующий", points: [4], size: "31–37 см", weight: "220–370 г",
+        appearance: "Рыжевато-бурое пестрое оперение, яркие оранжевые глаза и длинные перьевые «ушки».",
+        voiceDesc: "Глухое, низкое «хуу» с паузами в 2–3 секунды в сумерках.",
+        locationNote: "Густые кроны елей на Точке №4 (дневной отдых).",
+        fallbackColors: ["#713f12", "#f59e0b"],
+        synth: { type: "coo", notes: [290, 285], tempo: 550 }
+      }
+    ];
+
+    let selectedPoint = 0;
+    let activeAudioBirdId = null;
+    let audioCtx = null;
+    let activeHtmlAudio = null;
+    let synthTimer = null;
+    let leafletMap = null;
+    let satLayer = null;
+    let streetLayer = null;
+    let labelsLayer = null;
+    let leafletMarkers = {};
+
+    // Подгрузка резервных фото из iNaturalist API (на случай если какая-то ссылка Wikimedia недоступна)
+    const inatCache = {};
+    async function preloadINatPhotos() {
+      for (const b of birds) {
+        try {
+          const res = await fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(b.latin)}&per_page=1`);
+          const data = await res.json();
+          const photoUrl = data?.results?.[0]?.default_photo?.medium_url;
+          if (photoUrl) {
+            inatCache[b.id] = photoUrl;
+          }
+        } catch (e) {}
+      }
+      renderBirds();
+    }
+
+    function getBirdFallbackSvg(bird) {
+      const [c1, c2] = bird.fallbackColors;
+      return `data:image/svg+xml;utf8,${encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
+          <rect width="400" height="260" fill="#ecfdf5"/>
+          <ellipse cx="200" cy="138" rx="58" ry="38" fill="${c1}" transform="rotate(-12 200 138)"/>
+          <circle cx="248" cy="105" r="24" fill="${c1}"/>
+          <ellipse cx="212" cy="146" rx="34" ry="22" fill="${c2}" opacity="0.9"/>
+          <polygon points="270,101 294,107 270,113" fill="#f59e0b"/>
+          <circle cx="254" cy="101" r="4" fill="#0f172a"/>
+        </svg>
+      `)}`;
+    }
+
+    // Инициализация спутниковой карты Esri World Imagery + OpenStreetMap
+    function initSatelliteMap() {
+      leafletMap = L.map("leafletMap", {
+        center: [45.0195, 39.0308],
+        zoom: 16,
+        scrollWheelZoom: false
+      });
+
+      // Спутниковый слой высокого разрешения (Esri World Imagery)
+      satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics",
+        maxZoom: 19
+      });
+
+      // Слой подписей улиц и объектов поверх спутника
+      labelsLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19
+      });
+
+      // Слой схемы улиц OpenStreetMap
+      streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      });
+
+      satLayer.addTo(leafletMap);
+      labelsLayer.addTo(leafletMap);
+
+      // Контур территории кампуса КубГУ
+      const campusBoundary = [
+        [45.02165, 39.0273],
+        [45.02165, 39.0345],
+        [45.01715, 39.0345],
+        [45.01715, 39.0273]
+      ];
+      L.polygon(campusBoundary, {
+        color: "#10b981",
+        weight: 2,
+        fillColor: "#10b981",
+        fillOpacity: 0.06,
+        dashArray: "6, 6"
+      }).addTo(leafletMap);
+
+      // Линия маршрута и маркеры 5 точек
+      const routeCoords = [];
+      [1, 2, 3, 4, 5].forEach(ptNum => {
+        const pt = pointsData[ptNum];
+        routeCoords.push(pt.coords);
+
+        const marker = L.marker(pt.coords, {
+          icon: createPinIcon(ptNum, false)
+        }).addTo(leafletMap);
+
+        marker.bindPopup(`
+          <div style="min-width:180px">
+            <div style="font-size:11px;font-weight:700;color:#065f46;">Точка №${ptNum}</div>
+            <div style="font-size:13px;font-weight:800;margin:2px 0;">${pt.title}</div>
+            <div style="font-size:11px;color:#475569;">${pt.biotope}</div>
+          </div>
+        `);
+        marker.on("click", () => selectPoint(ptNum));
+        leafletMarkers[ptNum] = marker;
+      });
+
+      L.polyline(routeCoords, {
+        color: "#fbbf24",
+        weight: 4,
+        opacity: 0.95,
+        dashArray: "10, 8"
+      }).addTo(leafletMap);
+    }
+
+    function createPinIcon(num, isActive) {
+      const bg = isActive ? "#f59e0b" : "#065f46";
+      const color = isActive ? "#0f172a" : "#ffffff";
+      const size = isActive ? 36 : 30;
+      return L.divIcon({
+        className: "custom-pin",
+        html: `<div style="background:${bg};color:${color};width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:3px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.45);transition:all 0.2s;">${num}</div>`,
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2]
+      });
+    }
+
+    function setMapLayer(type) {
+      const btnSat = document.getElementById("btnLayerSat");
+      const btnStreet = document.getElementById("btnLayerStreet");
+      if (type === "satellite") {
+        if (leafletMap.hasLayer(streetLayer)) leafletMap.removeLayer(streetLayer);
+        satLayer.addTo(leafletMap);
+        labelsLayer.addTo(leafletMap);
+        btnSat.className = "px-3.5 py-1.5 rounded-lg bg-white text-emerald-900 shadow-sm transition";
+        btnStreet.className = "px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition";
+      } else {
+        if (leafletMap.hasLayer(satLayer)) leafletMap.removeLayer(satLayer);
+        if (leafletMap.hasLayer(labelsLayer)) leafletMap.removeLayer(labelsLayer);
+        streetLayer.addTo(leafletMap);
+        btnStreet.className = "px-3.5 py-1.5 rounded-lg bg-white text-emerald-900 shadow-sm transition";
+        btnSat.className = "px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition";
+      }
+    }
+
+    function selectPoint(ptNum) {
+      selectedPoint = ptNum;
+
+      if (ptNum > 0) {
+        history.replaceState(null, "", `#point${ptNum}`);
+      } else {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+
+      for (let i = 1; i <= 5; i++) {
+        if (leafletMarkers[i]) {
+          leafletMarkers[i].setIcon(createPinIcon(i, i === ptNum));
+        }
+        const qrBtn = document.getElementById(`qrBtn${i}`);
+        if (qrBtn) {
+          qrBtn.className = i === ptNum
+            ? "qr-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 shadow-sm transition"
+            : "qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition";
+        }
+      }
+
+      document.querySelectorAll(".pt-pill").forEach(btn => {
+        const val = Number(btn.getAttribute("data-pt"));
+        btn.className = val === ptNum
+          ? "pt-pill px-2.5 py-1 rounded-lg bg-emerald-800 text-white font-semibold"
+          : "pt-pill px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-slate-700";
+      });
+
+      const btnAll = document.getElementById("btnAllPoints");
+      if (btnAll) {
+        btnAll.className = ptNum === 0
+          ? "px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-800 text-white shadow-sm transition"
+          : "px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-200 text-slate-700 hover:bg-stone-300 transition";
+      }
+
+      if (leafletMap) {
+        if (ptNum > 0 && pointsData[ptNum]) {
+          leafletMap.flyTo(pointsData[ptNum].coords, 17, { duration: 0.7 });
+          leafletMarkers[ptNum]?.openPopup();
+        } else {
+          leafletMap.flyTo([45.0195, 39.0308], 16, { duration: 0.7 });
+          leafletMap.closePopup();
+        }
+      }
+
+      renderPointCard();
+      renderBirds();
+    }
+
+    function renderPointCard() {
+      const info = pointsData[selectedPoint];
+      const pointBirds = selectedPoint === 0
+        ? birds.slice(0, 6)
+        : birds.filter(b => b.points.includes(selectedPoint));
+
+      document.getElementById("pointInfoCard").innerHTML = `
+        <div class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold mb-3">
+          ${info.badge}
+        </div>
+        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug mb-2">${info.title}</h3>
+        <div class="text-xs font-medium text-slate-500 mb-4">🌿 Биотоп: ${info.biotope}</div>
+        <p class="text-sm text-slate-600 leading-relaxed mb-5">${info.desc}</p>
+
+        <div class="border-t border-stone-200 pt-4 mb-6">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+            ${selectedPoint === 0 ? "Характерные виды кампуса:" : `Кого искать на этой точке (${pointBirds.length} видов):`}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${pointBirds.map(b => `
+              <button onclick="openBirdModal(${b.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-emerald-100 text-slate-800 text-xs font-semibold transition">
+                <span>🐦 ${b.name}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="selectPoint(${info.nextPoint})" class="flex-1 bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-bold py-3 px-4 rounded-xl transition shadow-sm">
+            ${info.nextLabel}
+          </button>
+          <a href="#catalog" class="px-4 py-3 rounded-xl border border-stone-300 hover:bg-stone-100 text-slate-700 text-sm font-semibold transition">
+            К списку ↓
+          </a>
+        </div>
+      `;
+    }
+
+    // Воспроизведение реального голоса птицы из Wikimedia Commons с резервным синтезатором
+    async function toggleBirdSound(birdId, event) {
+      if (event) event.stopPropagation();
+
+      if (activeAudioBirdId === birdId) {
+        stopAllSounds();
+        return;
+      }
+
+      stopAllSounds();
+      activeAudioBirdId = birdId;
+      updateAudioButtonsUI();
+
+      const bird = birds.find(b => b.id === birdId);
+      if (!bird) return;
+
+      if (bird.audioUrl) {
+        try {
+          activeHtmlAudio = new Audio(bird.audioUrl);
+          activeHtmlAudio.onended = () => {
+            if (activeAudioBirdId === birdId) stopAllSounds();
+          };
+          activeHtmlAudio.onerror = () => {
+            if (activeAudioBirdId === birdId) playSynthBirdCall(bird);
+          };
+          await activeHtmlAudio.play();
+          return;
+        } catch (err) {
+          console.warn("Переход на встроенный синтезатор:", err);
+        }
+      }
+
+      playSynthBirdCall(bird);
+    }
+
+    function playSynthBirdCall(bird) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      const { type, notes, tempo } = bird.synth;
+      let step = 0;
+
+      const triggerNote = () => {
+        if (activeAudioBirdId !== bird.id) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const freq = notes[step % notes.length];
+
+        if (type === "drum") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(60, now + 0.04);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === "coo") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.linearRampToValueAtTime(freq * 1.08, now + 0.12);
+          osc.frequency.linearRampToValueAtTime(freq * 0.94, now + 0.28);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.24, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.31);
+        } else if (type === "crow") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.linearRampToValueAtTime(freq * 0.78, now + 0.24);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        } else {
+          osc.type = type === "flute" ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.14, now + 0.05);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.12);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+        step++;
+        if (step >= notes.length * 2) stopAllSounds();
+      };
+
+      triggerNote();
+      synthTimer = setInterval(triggerNote, tempo);
+    }
+
+    function stopAllSounds() {
+      if (synthTimer) {
+        clearInterval(synthTimer);
+        synthTimer = null;
+      }
+      if (activeHtmlAudio) {
+        activeHtmlAudio.pause();
+        activeHtmlAudio = null;
+      }
+      activeAudioBirdId = null;
+      updateAudioButtonsUI();
+    }
+
+    function updateAudioButtonsUI() {
+      document.querySelectorAll("[data-sound-btn]").forEach(btn => {
+        const id = Number(btn.getAttribute("data-sound-btn"));
+        const isPlaying = id === activeAudioBirdId;
+        btn.innerHTML = isPlaying ? "⏹ Стоп" : "🔊 Голос";
+        btn.className = isPlaying
+          ? "px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold transition shadow-sm"
+          : "px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition";
+      });
+    }
+
+    function getBirdPhoto(b) {
+      return inatCache[b.id] || b.img || getBirdFallbackSvg(b);
+    }
+
+    function renderBirds() {
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const order = document.getElementById("orderFilter").value;
+      const status = document.getElementById("statusFilter").value;
+
+      const filtered = birds.filter(b => {
+        const matchPoint = selectedPoint === 0 || b.points.includes(selectedPoint);
+        const matchOrder = order === "all" || b.order === order;
+        const matchStatus = status === "all" || b.status.toLowerCase().includes(status.toLowerCase());
+        const matchSearch = !search ||
+          b.name.toLowerCase().includes(search) ||
+          b.latin.toLowerCase().includes(search) ||
+          b.appearance.toLowerCase().includes(search) ||
+          b.locationNote.toLowerCase().includes(search);
+        return matchPoint && matchOrder && matchStatus && matchSearch;
+      });
+
+      document.getElementById("visibleCount").textContent = filtered.length;
+      const grid = document.getElementById("birdsGrid");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 bg-stone-50 rounded-2xl border border-dashed border-stone-300">
+            <div class="text-3xl mb-2">🔭</div>
+            <div class="font-bold text-slate-800">По выбранным фильтрам видов не найдено</div>
+            <button onclick="resetAllFilters()" class="mt-3 text-sm font-semibold text-emerald-700 underline">Показать все 20 видов</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(b => {
+        const primaryImg = getBirdPhoto(b);
+        const secondaryImg = b.img;
+        const fallbackSvg = getBirdFallbackSvg(b);
+        const isPlaying = activeAudioBirdId === b.id;
+
+        return `
+          <article onclick="openBirdModal(${b.id})" class="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-400 transition cursor-pointer flex flex-col">
+            <div class="relative h-52 bg-emerald-50 overflow-hidden">
+              <img src="${primaryImg}"
+                onerror="if(this.src!=='${secondaryImg}'){this.src='${secondaryImg}';}else{this.onerror=null;this.src='${fallbackSvg}';}"
+                alt="${b.name}" loading="lazy"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                ${b.points.map(p => `<span class="px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-sm">Точка ${p}</span>`).join("")}
+              </div>
+              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-white/90 text-slate-800 text-[10px] font-semibold">
+                ${b.order}
+              </span>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col">
+              <div class="mb-2">
+                <h3 class="font-bold text-base text-slate-900 group-hover:text-emerald-800 transition">${b.name}</h3>
+                <div class="text-xs italic text-slate-500">${b.latin}</div>
+              </div>
+
+              <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed mb-4 flex-1">
+                ${b.appearance}
+              </p>
+
+              <div class="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+                <button data-sound-btn="${b.id}" onclick="toggleBirdSound(${b.id}, event)"
+                  class="${isPlaying ? 'px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold' : 'px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition'}">
+                  ${isPlaying ? "⏹ Стоп" : "🔊 Голос"}
+                </button>
+                <span class="text-xs font-semibold text-emerald-700 group-hover:translate-x-0.5 transition">Подробнее →</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openBirdModal(birdId) {
+      const b = birds.find(item => item.id === birdId);
+      if (!b) return;
+      const primaryImg = getBirdPhoto(b);
+      const secondaryImg = b.img;
+      const fallbackSvg = getBirdFallbackSvg(b);
+      const isPlaying = activeAudioBirdId === b.id;
+
+      document.getElementById("modalContent").innerHTML = `
+        <div class="relative h-64 sm:h-72 bg-emerald-50">
+          <img src="${primaryImg}"
+            onerror="if(this.src!=='${secondaryImg}'){this.src='${secondaryImg}';}else{this.onerror=null;this.src='${fallbackSvg}';}"
+            alt="${b.name}" class="w-full h-full object-cover" />
+          <button onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/75 text-white flex items-center justify-center hover:bg-slate-900 transition">✕</button>
+          <div class="absolute bottom-4 left-4 flex gap-1.5">
+            ${b.points.map(p => `<span class="px-2.5 py-1 rounded-lg bg-emerald-900/90 text-white text-xs font-bold">Точка маршрута №${p}</span>`).join("")}
+          </div>
+        </div>
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+            <div>
+              <h3 class="text-2xl font-extrabold text-slate-900">${b.name}</h3>
+              <p class="text-sm italic text-slate-500">${b.latin} • Отряд: ${b.order}</p>
+            </div>
+            <button data-sound-btn="${b.id}" onclick="toggleBirdSound(${b.id}, event)"
+              class="${isPlaying ? 'px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold' : 'px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition'}">
+              ${isPlaying ? "⏹ Остановить голос" : "🔊 Прослушать голос"}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 bg-stone-50 p-3.5 rounded-2xl border border-stone-200 text-xs mb-5">
+            <div>
+              <span class="text-slate-400 block">Статус</span>
+              <span class="font-bold text-slate-800">${b.status}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block">Длина тела</span>
+              <span class="font-bold text-slate-800">${b.size}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block">Масса</span>
+              <span class="font-bold text-slate-800">${b.weight}</span>
+            </div>
+          </div>
+
+          <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+            <div>
+              <h4 class="font-bold text-slate-900 mb-1">Полевые признаки (как узнать):</h4>
+              <p>${b.appearance}</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900 mb-1">Вокализация (голос):</h4>
+              <p>${b.voiceDesc}</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900 mb-1">Где встретить на кампусе КубГУ:</h4>
+              <p>${b.locationNote}</p>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("birdModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("birdModal").classList.add("hidden");
+    }
+
+    function resetAllFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("orderFilter").value = "all";
+      document.getElementById("statusFilter").value = "all";
+      selectPoint(0);
+    }
+
+    function handleHashOnLoad() {
+      const hash = window.location.hash.toLowerCase();
+      const match = hash.match(/^#point([1-5])$/);
+      if (match) {
+        const pt = Number(match[1]);
+        selectPoint(pt);
+        setTimeout(() => {
+          document.getElementById("route")?.scrollIntoView({ behavior: "smooth" });
+        }, 150);
+      } else {
+        selectPoint(0);
+      }
+    }
+
+    window.addEventListener("hashchange", handleHashOnLoad);
+
+    // Старт приложения
+    initSatelliteMap();
+    handleHashOnLoad();
+    preloadINatPhotos();
+  </script>
+</body>
+</html>
