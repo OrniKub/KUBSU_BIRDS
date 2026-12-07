@@ -12,6 +12,8 @@
     body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
     #leafletMap { width: 100%; height: 480px; z-index: 10; border-radius: 1rem; }
     .leaflet-popup-content-wrapper { border-radius: 12px; font-family: 'Inter', sans-serif; }
+    /* Скрываем стандартный префикс с флагом в копирайте Leaflet */
+    .leaflet-control-attribution svg { display: none !important; }
   </style>
 </head>
 <body class="bg-stone-50 text-slate-800 antialiased">
@@ -94,9 +96,9 @@
     <div class="flex flex-wrap items-center gap-2 mb-6 bg-white p-3 rounded-2xl border border-stone-200 shadow-sm">
       <span class="text-xs font-semibold text-slate-500 mr-1">📱 Точки QR-стендов:</span>
       <button onclick="selectPoint(1)" id="qrBtn1" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">1. Главный корпус</button>
-      <button onclick="selectPoint(2)" id="qrBtn2" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">2. Центральная аллея</button>
-      <button onclick="selectPoint(3)" id="qrBtn3" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">3. Дендрарий и дубы</button>
-      <button onclick="selectPoint(4)" id="qrBtn4" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">4. Хвойный участок</button>
+      <button onclick="selectPoint(2)" id="qrBtn2" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">2. Внутренний сквер и аллея</button>
+      <button onclick="selectPoint(3)" id="qrBtn3" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">3. Западный дендрарий</button>
+      <button onclick="selectPoint(4)" id="qrBtn4" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">4. Парк у стадиона (хвойники)</button>
       <button onclick="selectPoint(5)" id="qrBtn5" class="qr-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-emerald-100 text-slate-700 transition">5. Берег Карасуна</button>
     </div>
 
@@ -106,7 +108,7 @@
         <div id="leafletMap"></div>
         <div class="flex items-center justify-between text-xs text-slate-500 mt-3 px-1">
           <span>Нажмите на маркер (1–5) на снимке, чтобы увидеть птиц этой точки</span>
-          <span class="font-medium text-amber-700">--- Линия маршрута (1,2 км)</span>
+          <span class="font-medium text-amber-700">--- Линия маршрута по кампусу (1,2 км)</span>
         </div>
       </div>
 
@@ -210,7 +212,7 @@
       <div>
         <span class="text-white font-semibold">Птицы кампуса КубГУ</span> — экологический и просветительский проект (Краснодар, 2026)
       </div>
-      <div>Спутник: Esri World Imagery • Фото и голоса: Wikimedia Commons / iNaturalist</div>
+      <div>Спутник: Esri World Imagery • Фото и голоса: Wikimedia Commons</div>
     </div>
   </footer>
 
@@ -222,65 +224,65 @@
   </div>
 
   <script>
-    // Точные GPS-координаты 5 точек маршрута на территории кампуса КубГУ (ул. Ставропольская, 149)
+    // Точные GPS-координаты 5 точек strictly внутри зеленой зоны кампуса КубГУ (ул. Ставропольская, 149)
     const pointsData = {
       0: {
         badge: "Обзор маршрута • Кампус КубГУ",
         title: "Кольцевой орнитологический маршрут КубГУ",
-        coords: [45.0195, 39.0308],
+        coords: [45.0201, 39.0312],
         biotope: "Парковая зона, скверы, аллеи и хвойные посадки кампуса",
-        desc: "Маршрут объединяет 5 ключевых биотопов университетского городка: от площади перед главным корпусом до старого дендрария и зеленой зоны у Карасунских озер. Нажмите на любую цифру на спутниковом снимке.",
+        desc: "Маршрут проходит строго по территории университетского городка: от площади перед главным корпусом через центральную аллею и западный дендрарий к стадиону и берегу озера Карасун.",
         nextPoint: 1,
         nextLabel: "Начать с Точки №1"
       },
       1: {
         badge: "Точка №1 • QR-стенд #point1",
         title: "Площадь и сквер у Главного корпуса",
-        coords: [45.02115, 39.03085],
-        biotope: "Открытые мощеные площадки, клумбы, декоративный кустарник",
+        coords: [45.01955, 39.03035],
+        biotope: "Открытые мощеные площадки, клумбы, декоративный кустарник у главного входа",
         desc: "Перед главным корпусом со стороны ул. Ставропольской сформировалось устойчивое сообщество птиц-синантропов, привыкших к соседству студентов.",
         nextPoint: 2,
         nextLabel: "Перейти к Точке №2 →"
       },
       2: {
         badge: "Точка №2 • QR-стенд #point2",
-        title: "Центральная липово-кленовая аллея",
-        coords: [45.01975, 39.03085],
+        title: "Внутренняя парковая аллея за Главным корпусом",
+        coords: [45.02035, 39.03055],
         biotope: "Высокие широколиственные деревья, газоны с листовым опадом",
-        desc: "Тенистый зеленый коридор с богатой кормовой базой. В кронах активно кормятся синицы и зяблики, а в опавшей листве на газонах ищут беспозвоночных черные дрозды и грачи.",
+        desc: "Тенистый зеленый коридор между учебными корпусами. В кронах активно кормятся синицы и зяблики, а в опавшей листве на газонах ищут беспозвоночных черные дрозды и грачи.",
         nextPoint: 3,
         nextLabel: "Перейти к Точке №3 →"
       },
       3: {
         badge: "Точка №3 • QR-стенд #point3",
-        title: "Старый парк и дубовые насаждения",
-        coords: [45.01925, 39.02855],
+        title: "Западный дендрарий и старые дубы",
+        coords: [45.02055, 39.02915],
         biotope: "Сомкнутый полог деревьев, старые стволы с дуплами и трещинами коры",
-        desc: "Самый тихий участок кампуса в западной части. Старые дубы и липы привлекают лесных и дуплогнездящихся птиц: пестрого дятла, лазоревку, сойку и певчего дрозда.",
+        desc: "Тихий лесопарковый массив в западной части кампуса. Старые дубы и липы привлекают лесных и дуплогнездящихся птиц: пестрого дятла, лазоревку, сойку и певчего дрозда.",
         nextPoint: 4,
         nextLabel: "Перейти к Точке №4 →"
       },
       4: {
         badge: "Точка №4 • QR-стенд #point4",
-        title: "Участок хвойных пород (ели и туи)",
-        coords: [45.01965, 39.03245],
-        biotope: "Вечнозеленые густые кроны, защитные укрытия от ветра",
+        title: "Хвойные посадки у стадиона и спорткомплекса",
+        coords: [45.02065, 39.03195],
+        biotope: "Вечнозеленые густые кроны елей и туй рядом со стадионом КубГУ",
         desc: "Хвойные деревья служат главным укрытием в холодное время года. Здесь держатся зеленушки, кольчатые горлицы, а в густых ветвях днем дремлет ушастая сова.",
         nextPoint: 5,
         nextLabel: "Перейти к Точке №5 →"
       },
       5: {
         badge: "Точка №5 • QR-стенд #point5",
-        title: "Юго-восточная граница кампуса (к Карасунам)",
-        coords: [45.01765, 39.03385],
-        biotope: "Густые кустарники, участки сорных трав и разнотравья",
-        desc: "Переходная зона между парком университета и озерами Карасун. В зарослях репейника и кустарников встречаются стайки щеглов, полевые воробьи и сороки.",
+        title: "Восточная граница кампуса у озера Карасун",
+        coords: [45.01975, 39.03325],
+        biotope: "Густые кустарники, участки разнотравья и парковая кромка у воды",
+        desc: "Переходная зона между парком университета и озером Верхний Покровский Карасун. В кустарниках и разнотравье встречаются стайки щеглов, полевые воробьи и сороки.",
         nextPoint: 0,
         nextLabel: "Завершить маршрут (весь каталог)"
       }
     };
 
-    // База 20 видов птиц КубГУ (прямые стабильные ссылки на Wikimedia Commons + iNaturalist fallback)
+    // База 20 видов птиц КубГУ (точные проверенные URL фотографий каждого вида)
     const birds = [
       {
         id: 1, name: "Домовый воробей", latin: "Passer domesticus",
@@ -515,22 +517,6 @@
     let labelsLayer = null;
     let leafletMarkers = {};
 
-    // Подгрузка резервных фото из iNaturalist API (на случай если какая-то ссылка Wikimedia недоступна)
-    const inatCache = {};
-    async function preloadINatPhotos() {
-      for (const b of birds) {
-        try {
-          const res = await fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(b.latin)}&per_page=1`);
-          const data = await res.json();
-          const photoUrl = data?.results?.[0]?.default_photo?.medium_url;
-          if (photoUrl) {
-            inatCache[b.id] = photoUrl;
-          }
-        } catch (e) {}
-      }
-      renderBirds();
-    }
-
     function getBirdFallbackSvg(bird) {
       const [c1, c2] = bird.fallbackColors;
       return `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -545,50 +531,51 @@
       `)}`;
     }
 
-    // Инициализация спутниковой карты Esri World Imagery + OpenStreetMap
+    // Инициализация спутниковой карты Esri World Imagery без флагов в подписи
     function initSatelliteMap() {
       leafletMap = L.map("leafletMap", {
-        center: [45.0195, 39.0308],
+        center: [45.0201, 39.0312],
         zoom: 16,
-        scrollWheelZoom: false
+        scrollWheelZoom: false,
+        attributionControl: false
       });
 
-      // Спутниковый слой высокого разрешения (Esri World Imagery)
+      // Чистый копирайт без флагов
+      L.control.attribution({ prefix: false })
+        .addAttribution("Спутник: Esri World Imagery | Кампус КубГУ")
+        .addTo(leafletMap);
+
       satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics",
         maxZoom: 19
       });
 
-      // Слой подписей улиц и объектов поверх спутника
       labelsLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19
       });
 
-      // Слой схемы улиц OpenStreetMap
       streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
         maxZoom: 19
       });
 
       satLayer.addTo(leafletMap);
       labelsLayer.addTo(leafletMap);
 
-      // Контур территории кампуса КубГУ
+      // Контур строго по границам территории кампуса КубГУ (ул. Ставропольская — оз. Карасун — ул. Димитрова)
       const campusBoundary = [
-        [45.02165, 39.0273],
-        [45.02165, 39.0345],
-        [45.01715, 39.0345],
-        [45.01715, 39.0273]
+        [45.01895, 39.02820], // Юго-западный угол (Ставропольская / Димитрова)
+        [45.01955, 39.03385], // Юго-восточный угол (Ставропольская / Карасун)
+        [45.02165, 39.03375], // Северо-восточный угол (у озера Карасун)
+        [45.02155, 39.02815]  // Северо-западный угол (у ул. Димитрова)
       ];
       L.polygon(campusBoundary, {
-        color: "#10b981",
-        weight: 2,
+        color: "#34d399",
+        weight: 2.5,
         fillColor: "#10b981",
-        fillOpacity: 0.06,
-        dashArray: "6, 6"
+        fillOpacity: 0.05,
+        dashArray: "7, 7"
       }).addTo(leafletMap);
 
-      // Линия маршрута и маркеры 5 точек
+      // Линия маршрута и маркеры 5 точек внутри кампуса
       const routeCoords = [];
       [1, 2, 3, 4, 5].forEach(ptNum => {
         const pt = pointsData[ptNum];
@@ -599,7 +586,7 @@
         }).addTo(leafletMap);
 
         marker.bindPopup(`
-          <div style="min-width:180px">
+          <div style="min-width:185px">
             <div style="font-size:11px;font-weight:700;color:#065f46;">Точка №${ptNum}</div>
             <div style="font-size:13px;font-weight:800;margin:2px 0;">${pt.title}</div>
             <div style="font-size:11px;color:#475569;">${pt.biotope}</div>
@@ -687,7 +674,7 @@
           leafletMap.flyTo(pointsData[ptNum].coords, 17, { duration: 0.7 });
           leafletMarkers[ptNum]?.openPopup();
         } else {
-          leafletMap.flyTo([45.0195, 39.0308], 16, { duration: 0.7 });
+          leafletMap.flyTo([45.0201, 39.0312], 16, { duration: 0.7 });
           leafletMap.closePopup();
         }
       }
@@ -734,7 +721,6 @@
       `;
     }
 
-    // Воспроизведение реального голоса птицы из Wikimedia Commons с резервным синтезатором
     async function toggleBirdSound(birdId, event) {
       if (event) event.stopPropagation();
 
@@ -762,7 +748,7 @@
           await activeHtmlAudio.play();
           return;
         } catch (err) {
-          console.warn("Переход на встроенный синтезатор:", err);
+          console.warn("Переход на синтезатор:", err);
         }
       }
 
@@ -866,10 +852,6 @@
       });
     }
 
-    function getBirdPhoto(b) {
-      return inatCache[b.id] || b.img || getBirdFallbackSvg(b);
-    }
-
     function renderBirds() {
       const search = document.getElementById("searchInput").value.trim().toLowerCase();
       const order = document.getElementById("orderFilter").value;
@@ -902,16 +884,14 @@
       }
 
       grid.innerHTML = filtered.map(b => {
-        const primaryImg = getBirdPhoto(b);
-        const secondaryImg = b.img;
         const fallbackSvg = getBirdFallbackSvg(b);
         const isPlaying = activeAudioBirdId === b.id;
 
         return `
           <article onclick="openBirdModal(${b.id})" class="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-400 transition cursor-pointer flex flex-col">
             <div class="relative h-52 bg-emerald-50 overflow-hidden">
-              <img src="${primaryImg}"
-                onerror="if(this.src!=='${secondaryImg}'){this.src='${secondaryImg}';}else{this.onerror=null;this.src='${fallbackSvg}';}"
+              <img src="${b.img}"
+                onerror="this.onerror=null;this.src='${fallbackSvg}';"
                 alt="${b.name}" loading="lazy"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
               <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
@@ -948,15 +928,13 @@
     function openBirdModal(birdId) {
       const b = birds.find(item => item.id === birdId);
       if (!b) return;
-      const primaryImg = getBirdPhoto(b);
-      const secondaryImg = b.img;
       const fallbackSvg = getBirdFallbackSvg(b);
       const isPlaying = activeAudioBirdId === b.id;
 
       document.getElementById("modalContent").innerHTML = `
         <div class="relative h-64 sm:h-72 bg-emerald-50">
-          <img src="${primaryImg}"
-            onerror="if(this.src!=='${secondaryImg}'){this.src='${secondaryImg}';}else{this.onerror=null;this.src='${fallbackSvg}';}"
+          <img src="${b.img}"
+            onerror="this.onerror=null;this.src='${fallbackSvg}';"
             alt="${b.name}" class="w-full h-full object-cover" />
           <button onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/75 text-white flex items-center justify-center hover:bg-slate-900 transition">✕</button>
           <div class="absolute bottom-4 left-4 flex gap-1.5">
@@ -1039,7 +1017,6 @@
     // Старт приложения
     initSatelliteMap();
     handleHashOnLoad();
-    preloadINatPhotos();
   </script>
 </body>
 </html>
